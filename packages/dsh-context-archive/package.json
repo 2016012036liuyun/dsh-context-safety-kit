@@ -1,6 +1,6 @@
 {
   "name": "dsh-context-archive",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Automatically maintains local event archives for live DeepSeek Harness sessions and freezes pre-compaction checkpoints.",
   "license": "MIT",
   "type": "module",
@@ -34,7 +34,7 @@
   ],
   "engines": {
     "node": ">=22.15.0",
-    "dsh": "^0.3.0-rc.5"
+    "dsh": "^0.3.0-rc.5 || ^0.4.0-rc.1"
   },
   "scripts": {
     "test": "node --test test/archive.test.js"

@@ -28,7 +28,7 @@ Use `-Name "DSH Snapshot Manager"` for another shortcut name. The manager uses `
 ## Requirements
 
 - Windows with Windows PowerShell 5.1 (`powershell.exe`), Windows Management Instrumentation (`Get-CimInstance`), and the built-in `robocopy.exe`.
-- DSH with the bundle API declared in `engines.dsh` (`^0.3.0-rc.5`). Other DSH versions have not been tested.
+- DSH with the bundle API declared in `engines.dsh` (`^0.3.0-rc.5 || ^0.4.0-rc.1`). Internal compatibility builds target 0.3.0-rc.5 and 0.4.0-rc.1; other DSH versions remain untested.
 - No third-party npm packages and no install scripts. Only Node built-ins and Windows PowerShell are used.
 
 ## Install
@@ -70,6 +70,8 @@ Do not put the snapshot folder inside the DSH home, or the DSH home inside the s
 
 The Host starts the packaged `snapshot.ps1 new` as a hidden child process and waits for it. The request is limited to one creation at a time and times out after 180 seconds. The label is passed as one argument, never interpolated into a command string. A new snapshot contains a full copy of the DSH home. Extra directories are **not** backed up unless you explicitly use the script's `-Include` option; the UI does not add any extra directories.
 
+Each new manifest also records the producer DSH executable version and the workspace/schedule storage versions it contained. Restore refuses a snapshot from a newer DSH release, or a legacy snapshot whose workspace storage is newer than the installed DSH can read, before prompting or closing DSH. This is a downgrade guard, not a data migration.
+
 `-Include` is an optional, repeatable CLI parameter that accepts absolute directory paths. Use it only for extra directories you really want copied. Restore mirrors those directories too, and a directory recorded as absent in the snapshot can be deleted on restore. Includes that are the drive root, the user profile or one of its parents, the DSH home, the snapshot folder, a path containing any of those, or a Windows system directory are refused. The old personal default include list is intentionally gone.
 
 ## Roll back to a snapshot
@@ -90,6 +92,7 @@ After confirmation the packaged launcher:
 - **DSH is closed and reopened.** The current page disconnects. Closing is limited to the verified DSH process tree described below; other applications are not closed.
 - **A pre-restore backup is automatic, not a substitute for your own backups.** It is written to the same snapshot folder and can itself fail if the disk is full or the folder is not writable. If pre-restore creation fails, the restore stops after DSH has been closed.
 - **Includes are extra destructive scope.** Only add `-Include` for directories you can afford to replace. Never include the snapshot folder, your whole user profile, or a system directory.
+- **Cross-version restores are guarded, not portable.** DSH 0.4 rewrites workspace/schedule storage and adds session events that 0.3.0-rc.5 does not understand. New snapshots carry runtime metadata; legacy snapshots without it are checked by workspace storage version. A newer snapshot is refused on an older DSH. Upgrading DSH and restoring an older snapshot may be migrated by the newer app but is still not a substitute for testing with disposable data.
 - **Snapshots are sensitive.** They can contain chats, API keys, tokens and cookies from your DSH profile. Keep the snapshot folder private, restrict its permissions, and do not upload, sync to a public location, attach to issues or publish it.
 - **Restore needs an interactive user decision.** The standalone CLI asks you to type `ROLLBACK` (and `CLOSE` if DSH is running). `-Unattended` skips those prompts and exists for trusted automation; the bundled launcher uses it only after the Host has verified the typed UI confirmation.
 

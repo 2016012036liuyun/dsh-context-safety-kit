@@ -188,6 +188,36 @@ function Read-Manifest([string]$Dir) {
   try { return (Get-Content -Raw -Encoding UTF8 -LiteralPath $p | ConvertFrom-Json) } catch { return $null }
 }
 
+function Get-DshRuntimeVersion([string]$ExePath) {
+  if ([string]::IsNullOrWhiteSpace($ExePath) -or -not (Test-Path -LiteralPath $ExePath -PathType Leaf)) { return '' }
+  try {
+    $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($ExePath)
+    foreach ($candidate in @($info.FileVersion, $info.ProductVersion)) {
+      if (-not [string]::IsNullOrWhiteSpace($candidate)) { return $candidate.Trim() }
+    }
+  } catch {}
+  return ''
+}
+
+function ConvertTo-DshVersionKey([string]$Text) {
+  if ([string]::IsNullOrWhiteSpace($Text)) { return $null }
+  if ($Text -match '(\d+)\.(\d+)') {
+    return [pscustomobject]@{ Major = [int]$Matches[1]; Minor = [int]$Matches[2] }
+  }
+  return $null
+}
+
+function Get-StorageUnitVersion([string]$File) {
+  try {
+    if (-not (Test-Path -LiteralPath $File -PathType Leaf)) { return $null }
+    $json = Get-Content -Raw -Encoding UTF8 -LiteralPath $File | ConvertFrom-Json
+    $unit = Get-OptionalProperty $json 'unit'
+    $version = Get-OptionalProperty $unit 'version'
+    if ($null -eq $version) { return $null }
+    return [int]$version
+  } catch { return $null }
+}
+
 function Get-SnapshotDirs {
   $items = @()
   if (Test-Path -LiteralPath $script:SnapRoot -PathType Container) {
@@ -304,6 +334,17 @@ function New-Snapshot([string]$LabelText, [string[]]$IncludePaths) {
     dshFiles = [int]$dshSize.Files
     dshBytes = [long]$dshSize.Bytes
     includes = @($includes)
+  }
+  $runtimeVersion = Get-DshRuntimeVersion $script:DshExePath
+  $workspaceVersion = Get-StorageUnitVersion (Join-Path $dshBackup 'storages\workspace.json')
+  $scheduleVersion = Get-StorageUnitVersion (Join-Path $dshBackup 'storages\schedule.json')
+  if (-not [string]::IsNullOrWhiteSpace($runtimeVersion) -or $null -ne $workspaceVersion -or $null -ne $scheduleVersion) {
+    $runtime = [pscustomobject]@{
+      dshVersion = $runtimeVersion
+      workspaceStorageVersion = $workspaceVersion
+      scheduleStorageVersion = $scheduleVersion
+    }
+    $manifest | Add-Member -NotePropertyName runtime -NotePropertyValue $runtime
   }
   Write-JsonFile (Join-Path $dest 'manifest.json') $manifest
   return $id
@@ -497,6 +538,29 @@ function Restore-Snapshot([string]$Value) {
 
   $dshBackup = Join-Path $dir 'dsh'
   if (-not (Test-Path -LiteralPath $dshBackup -PathType Container)) { throw "Snapshot payload missing: $dshBackup" }
+
+  # Newer DSH storage schemas are not readable by older releases. Refuse a
+  # cross-version downgrade before prompting, stopping DSH or touching data.
+  # Legacy snapshots have no runtime record, so also inspect workspace schema.
+  $runtimeRecord = Get-OptionalProperty $m 'runtime'
+  $snapshotDshVersion = [string](Get-OptionalProperty $runtimeRecord 'dshVersion')
+  $snapshotWorkspaceVersion = Get-StorageUnitVersion (Join-Path $dshBackup 'storages\workspace.json')
+  $currentDshVersion = Get-DshRuntimeVersion $script:DshExePath
+  $snapshotKey = ConvertTo-DshVersionKey $snapshotDshVersion
+  $currentKey = ConvertTo-DshVersionKey $currentDshVersion
+  $needsVersionCheck = ($null -ne $snapshotKey) -or ($null -ne $snapshotWorkspaceVersion -and $snapshotWorkspaceVersion -ge 3)
+  if ($needsVersionCheck -and $null -eq $currentKey) {
+    throw "Refusing to restore: this snapshot needs a verified DSH runtime version, but the current executable could not be identified. Pass -DshExe pointing at the installed DSH executable."
+  }
+  if ($null -ne $snapshotKey -and $null -ne $currentKey -and (
+      $snapshotKey.Major -gt $currentKey.Major -or
+      ($snapshotKey.Major -eq $currentKey.Major -and $snapshotKey.Minor -gt $currentKey.Minor))) {
+    throw "Refusing to downgrade DSH data: snapshot runtime is $snapshotDshVersion, current DSH is $currentDshVersion. Install the matching or newer DSH before restoring."
+  }
+  if ($null -ne $snapshotWorkspaceVersion -and $snapshotWorkspaceVersion -ge 3 -and $null -ne $currentKey -and
+      $currentKey.Major -eq 0 -and $currentKey.Minor -lt 4) {
+    throw "Refusing to restore: snapshot uses workspace storage v$snapshotWorkspaceVersion, which DSH $currentDshVersion cannot read. Install DSH 0.4 or newer before restoring."
+  }
 
   # A snapshot records the DSH home it came from. Refuse to write it into a
   # different home, which would mix profiles or hit an unintended path.

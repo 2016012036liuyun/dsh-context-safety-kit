@@ -28,13 +28,14 @@ function fakeSnapshotScript({ delayMs = 0, failLabel = 'TRIGGER_CREATE_FAILURE' 
     '  [Parameter(Position=0)][string]$Action,',
     '  [string]$Label,',
     '  [string]$SnapshotRoot,',
-    '  [string]$DshHome',
+    '  [string]$DshHome,',
+    '  [string]$DshExe',
     ')',
     "$ErrorActionPreference = 'Stop'",
     "if ($Action -ne 'new') { [Console]::Error.WriteLine('fake script supports new only'); exit 9 }",
     "if ([string]::IsNullOrWhiteSpace($SnapshotRoot) -or -not (Test-Path -LiteralPath $SnapshotRoot -PathType Container)) { [Console]::Error.WriteLine('fake root missing'); exit 8 }",
     `if ($Label -eq ${psQuote(failLabel)}) { [Console]::Error.WriteLine('fake creation failure'); exit 7 }`,
-    `$record = [pscustomobject]@{ label = $Label; snapshotRoot = $SnapshotRoot; dshHome = $DshHome } | ConvertTo-Json -Compress`,
+    `$record = [pscustomobject]@{ label = $Label; snapshotRoot = $SnapshotRoot; dshHome = $DshHome; dshExe = $DshExe } | ConvertTo-Json -Compress`,
     "[IO.File]::WriteAllText((Join-Path $SnapshotRoot 'create-args.json'), $record, (New-Object Text.UTF8Encoding($false)))",
     delayMs > 0 ? `Start-Sleep -Milliseconds ${Number(delayMs)}` : '',
     "$stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'",
@@ -65,7 +66,7 @@ async function makeFakeRoot(options = {}) {
 
 assert.equal(pkg.name, 'dsh-snapshot-history')
 assert.equal(PACKAGE_NAME, 'dsh-snapshot-history')
-assert.equal(pkg.version, '1.1.0')
+assert.equal(pkg.version, '1.2.0')
 assert.equal(pkg.private, false)
 assert.equal(pkg.license, 'MIT')
 assert.equal(pkg.type, 'module')
@@ -74,7 +75,7 @@ assert.deepEqual(pkg.repository, {
   url: 'https://github.com/2016012036liuyun/dsh-context-safety-kit',
   directory: 'packages/dsh-snapshot-history',
 })
-assert.equal(pkg.engines.dsh, '^0.3.0-rc.5')
+assert.equal(pkg.engines.dsh, '^0.3.0-rc.5 || ^0.4.0-rc.1')
 assert.equal(pkg.dependencies, undefined)
 assert.equal(pkg.devDependencies, undefined)
 assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml')
@@ -652,6 +653,7 @@ try {
   assert.equal(recordedArgs.label, '创建测试-中文备注')
   assert.equal(recordedArgs.snapshotRoot, resolve(createFixture.root))
   assert.equal(recordedArgs.dshHome, resolve(createFixture.dshHome))
+  assert.equal(recordedArgs.dshExe, (process.env.DSH_EXE && process.env.DSH_EXE.trim()) || process.execPath)
 
   let listed = await createHistory.list()
   assert.equal(listed.rootExists, true)

@@ -511,7 +511,7 @@ function killProcessTree(pid) {
  * command string. The UI's request waits for this promise while DSH keeps
  * running, and the snapshot is written under the configured root.
  */
-function runSnapshotCreate({ scriptPath, label, root, dshHome, timeoutMs }) {
+function runSnapshotCreate({ scriptPath, label, root, dshHome, dshExe, timeoutMs }) {
   return new Promise((resolve, reject) => {
     let child
     try {
@@ -524,6 +524,7 @@ function runSnapshotCreate({ scriptPath, label, root, dshHome, timeoutMs }) {
         '-Label', label,
         '-SnapshotRoot', root,
         '-DshHome', dshHome,
+        '-DshExe', dshExe,
       ], {
         windowsHide: true,
         stdio: ['ignore', 'pipe', 'pipe'],
@@ -782,6 +783,7 @@ export function createSnapshotHistory(options = {}) {
         label,
         root: config.root,
         dshHome: config.dshHome,
+        dshExe: config.dshExe,
         timeoutMs: config.createTimeoutMs,
       })
       const after = await scanSnapshotEntries(config)

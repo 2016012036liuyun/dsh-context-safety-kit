@@ -521,6 +521,45 @@ test('status distinguishes a replaced DSH installation from an active custom ico
   }
 })
 
+test('a changed executable build blocks restoring an old icon backup and Apply rotates it', { timeout: 120000 }, async t => {
+  if (process.platform !== 'win32') {
+    t.skip('Windows-only integration test')
+    return
+  }
+  const fixture = await makeFixture(await findX64Exe(), { withShortcuts: false })
+  try {
+    const engine = createIconTheme({ home: fixture.home, dshExe: fixture.exePath, shortcutRoots: fixture.shortcutRoots })
+    const ico = makePngIco([{ width: 32, height: 32, png: makePng(32, 32, [40, 100, 180]) }])
+    await engine.apply(upload('old-build.ico', ico))
+    // Simulate an in-place DSH update: the released original replaces the
+    // patched exe, then one harmless DOS-header byte differs in the new build.
+    await fs.copyFile(path.join(fixture.backupDir, 'exe'), fixture.exePath)
+    const newBuild = await fs.readFile(fixture.exePath)
+    newBuild[3] ^= 0xff
+    await fs.writeFile(fixture.exePath, newBuild)
+    const newBuildHash = await hashFile(fixture.exePath)
+    const blocked = await engine.status()
+    assert.equal(blocked.customized, false)
+    assert.equal(blocked.canRestore, false)
+    assert.ok(blocked.warnings.some(warning => warning.code === 'installed-files-changed'))
+    assert.ok(blocked.warnings.some(warning => warning.code === 'backup-stale'))
+    await expectRejection(engine.restore(), 'backup-stale', 409)
+    assert.equal(await hashFile(fixture.exePath), newBuildHash)
+    const reapplied = await engine.apply(upload('new-build.ico', ico))
+    assert.equal(reapplied.customized, true)
+    assert.equal(reapplied.icon.fileName, 'new-build.ico')
+    const superseded = (await fs.readdir(fixture.home)).filter(name => name.startsWith('backup.superseded-'))
+    assert.equal(superseded.length, 1)
+    const freshManifest = await readJson(fixture.manifestPath)
+    assert.equal(freshManifest.original.exe.sha256, newBuildHash)
+    const restored = await engine.restore()
+    assert.equal(restored.customized, false)
+    assert.equal(await hashFile(fixture.exePath), newBuildHash)
+  } finally {
+    await cleanupFixture(fixture)
+  }
+})
+
 test('a backup from another executable path is not reused or restored', { timeout: 120000 }, async t => {
   if (process.platform !== 'win32') {
     t.skip('Windows-only integration test')

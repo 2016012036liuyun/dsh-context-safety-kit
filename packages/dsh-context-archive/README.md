@@ -29,10 +29,10 @@ origin, delegation depth, or agent preset.
 
 ## Requirements and installation
 
-- DSH `^0.3.0-rc.5` (`engines.dsh`).
+- DSH `^0.3.0-rc.5 || ^0.4.0-rc.1` (`engines.dsh`). The internal compatibility build targets 0.3.0-rc.5 and 0.4.0-rc.1; other versions remain untested.
 - A Node runtime with built-in zstd support in `node:zlib`
   (`zstdCompressSync` / `zstdDecompressSync`); `engines.node` is `>=22.15.0`.
-  The tests were run with Node v26.15.1.
+  The tests were run with Node v26.15.1; both target DSH desktop builds bundle Node 24.22.3.
 - No third-party runtime dependencies, build step, native addon, external
   process, network request, or model call.
 
@@ -185,7 +185,7 @@ pre-compaction snapshot retroactively.
   snapshot. Time, memory, compressed size, and disk writes grow with history
   length. No pruning, compression-level tuning, or partial/incremental append
   is implemented.
-- The package targets DSH's v4 logical Session format and `^0.3.0-rc.5`. It does
+- The package targets DSH's v4 logical Session format and is validated on DSH 0.3.0-rc.5 and 0.4.0-rc.1. It does
   not migrate other DSH formats or write DSH's own zstd generation files.
 - The generated `SUMMARY.md` is deliberately a generic note. The plugin makes
   no model calls and does not produce semantic summaries. `INDEX.md` and

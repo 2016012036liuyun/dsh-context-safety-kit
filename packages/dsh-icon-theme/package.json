@@ -1,6 +1,6 @@
 {
   "name": "dsh-icon-theme",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": false,
   "type": "module",
   "description": "Windows-only DSH icon theme: upload an .ico in settings, apply it to the DSH executable, tray/dialog icon, icon.png, and DSH shortcuts, or restore the first-apply backup. Restart DSH to see the new icons.",
@@ -40,7 +40,7 @@
     "check": "node --check index.js && node --check client.js && node --check lib/icon-theme.js && node --check lib/ico.js && node --check lib/pe.js && node --check lib/shortcut-match.js"
   },
   "engines": {
-    "dsh": "^0.3.0-rc.5"
+    "dsh": "^0.3.0-rc.5 || ^0.4.0-rc.1"
   },
   "dsh": {
     "bundle": {

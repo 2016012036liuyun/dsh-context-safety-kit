@@ -10,11 +10,11 @@ const PACKAGE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 test('manifest declares the community plugin contract and complete files', async () => {
   const pkg = JSON.parse(await readFile(path.join(PACKAGE_DIR, 'package.json'), 'utf8'))
   assert.equal(pkg.name, 'dsh-icon-theme')
-  assert.equal(pkg.version, '1.0.0')
+  assert.equal(pkg.version, '1.1.0')
   assert.equal(pkg.license, 'MIT')
   assert.equal(pkg.repository.url, 'https://github.com/2016012036liuyun/dsh-context-safety-kit')
   assert.equal(pkg.repository.directory, 'packages/dsh-icon-theme')
-  assert.equal(pkg.engines.dsh, '^0.3.0-rc.5')
+  assert.equal(pkg.engines.dsh, '^0.3.0-rc.5 || ^0.4.0-rc.1')
   assert.equal(pkg.type, 'module')
   assert.equal(pkg.dependencies, undefined)
   assert.equal(pkg.devDependencies, undefined)

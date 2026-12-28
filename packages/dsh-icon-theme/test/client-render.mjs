@@ -32,7 +32,7 @@ const icoBytes = Buffer.from([0, 0, 1, 0, 1, 0, 16, 16, 0, 0, 1, 0, 32, 0, 1, 0,
 const fixtureStatus = {
   ok: true,
   plugin: 'dsh-icon-theme',
-  version: '1.0.0',
+  version: '1.1.0',
   platform: 'win32',
   available: true,
   reason: null,

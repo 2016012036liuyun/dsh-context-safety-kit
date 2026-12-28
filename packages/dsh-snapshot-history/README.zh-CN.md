@@ -32,7 +32,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\bin\create-desktop-sho
 ## 运行要求
 
 - Windows，带 Windows PowerShell 5.1（`powershell.exe`）、Windows Management Instrumentation（`Get-CimInstance`）和系统自带的 `robocopy.exe`。
-- DSH 支持 `package.json` 中声明的 `engines.dsh` 范围（`^0.3.0-rc.5`）。其他版本未测试。
+- DSH 支持 `package.json` 中声明的 `engines.dsh` 范围（`^0.3.0-rc.5 || ^0.4.0-rc.1`）。本次内部兼容构建针对 0.3.0-rc.5 和 0.4.0-rc.1；其他版本仍未测试。
 - 没有第三方 npm 依赖，也没有安装脚本，只使用 Node 内置模块和 Windows PowerShell。
 
 ## 安装
@@ -74,6 +74,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\bin\snapshot.ps1 new `
 
 Host 以隐藏子进程运行包内的 `snapshot.ps1 new` 并等待完成。同一时刻只允许一个创建任务，超时为 180 秒。备注名作为独立参数传递，不会拼入命令字符串。新快照完整备份当前 DSH home。**默认不备份额外目录**；只有在命令行显式使用 `-Include` 才会复制其他目录，界面不会自动添加。
 
+每份新快照的清单还会记录创建时的 DSH 可执行文件版本，以及 workspace/schedule 存储版本。恢复前若发现快照来自更新的 DSH，或旧快照的 workspace 存储版本高于当前 DSH 能读取的版本，会在询问确认和关闭 DSH 之前直接拒绝。这是防止降级读坏数据的护栏，不是数据迁移。
+
 `-Include` 是可重复的可选命令行参数，只接受绝对目录路径。只添加你确实希望一起复制的目录：回滚也会镜像恢复这些目录；如果某目录在快照中记录为“当时不存在”、但现在存在，回滚会删除它。磁盘根目录、用户目录本身或其父目录、DSH home、快照目录、包含上述路径的父目录，以及 Windows 系统目录都会被拒绝。旧个人脚本里的默认附加目录列表已经移除。
 
 ## 回滚到快照
@@ -94,6 +96,7 @@ Host 以隐藏子进程运行包内的 `snapshot.ps1 new` 并等待完成。同�
 - **DSH 会被关闭并重新打开。** 当前页面会断开。关闭范围只限下文所述经过校验的 DSH 进程树，不会关闭其他应用。
 - **自动 pre-restore 备份不等于你自己的备份。** 它写入同一个快照目录；磁盘已满或目录不可写时也会失败。如果 pre-restore 创建失败，恢复会在 DSH 已关闭后停止。
 - **附加目录会扩大影响范围。** 只对能接受被替换的目录使用 `-Include`；不要把快照目录、整个用户目录或系统目录包含进去。
+- **跨版本回滚只做保护，不等于可移植。** DSH 0.4 会改写 workspace/schedule 存储，并写入 0.3.0-rc.5 不认识的会话事件。新快照会记录运行时版本；没有版本元数据的旧快照会按 workspace 存储版本检查。较新的快照用于较旧的 DSH 会被拒绝；用较新的 DSH 恢复旧快照虽然可能由新版自动迁移，也仍应先在一次性测试数据上验证。
 - **快照很敏感。** 其中可能有对话、API key、令牌、Cookie 等。请限制快照目录的访问权限，不要上传到网盘或公开仓库，不要附加到 issue 或发给他人。
 - **回滚需要用户主动确认。** 单独运行命令行脚本时需输入 `ROLLBACK`（若 DSH 正在运行还需输入 `CLOSE`）。`-Unattended` 会跳过提示，只供可信自动化使用；包内启动器仅在 Host 已校验界面输入的确认词之后才传递它。
 

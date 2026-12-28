@@ -21,7 +21,7 @@ import { normalizeWindowsPath, shortcutTargetsExe } from './shortcut-match.js'
 
 export const ROUTE_BASE = '/dsh-plugin/dsh-icon-theme'
 export const MAX_BODY_BYTES = 2 * 1024 * 1024
-export const PLUGIN_VERSION = '1.0.0'
+export const PLUGIN_VERSION = '1.1.0'
 
 const DEFAULT_RCEDIT_PATH = fileURLToPath(new URL('../bin/rcedit-x64.exe', import.meta.url))
 const DEFAULT_HELPER_PATH = fileURLToPath(new URL('../bin/icon-tools.ps1', import.meta.url))
@@ -683,8 +683,18 @@ export function createIconTheme(options = {}) {
   }
 
   async function ensureBackup() {
-    const existing = await readBackupManifest()
-    if (existing) return existing
+    let existing = await readBackupManifest()
+    if (existing) {
+      const currentExeHash = await sha256File(config.dshExe)
+      const knownExeHashes = [existing.original.exe.sha256, existing.applied?.installed?.exe?.sha256].filter(isSha256)
+      if (knownExeHashes.includes(currentExeHash)) return existing
+      // DSH was updated or repaired: the saved original belongs to an older
+      // executable. Keep it as a named archive, but never reuse it as the
+      // baseline for this build and never let Restore downgrade to it.
+      const superseded = path.join(home, 'backup.superseded-' + token())
+      await fs.rename(backupDir, superseded)
+      existing = null
+    }
     await fs.mkdir(home, { recursive: true })
     const staging = await fs.mkdtemp(path.join(home, '.backup-'))
     try {
@@ -949,10 +959,13 @@ export function createIconTheme(options = {}) {
       return result
     }
     let installInfo = null
+    let installedExeHash = null
     try {
       installInfo = await inspectInstallation()
       result.available = true
       result.installation.exeSizeBytes = installInfo.exeStat.size
+      installedExeHash = await sha256File(config.dshExe)
+      result.installation.exeSha256 = installedExeHash
     } catch (error) {
       result.reason = {
         code: error instanceof IconThemeError ? error.code : 'installation-invalid',
@@ -981,10 +994,21 @@ export function createIconTheme(options = {}) {
       result.backup.error = detailOf(error)
       result.warnings.push(makeWarning(error?.code ?? 'backup-invalid', detailOf(error)))
     }
-    result.canRestore = result.backup.valid
+    const knownExeHashes = [
+      manifest.original.exe.sha256,
+      manifest.applied?.installed?.exe?.sha256,
+    ].filter(isSha256)
+    const backupMatchesRuntime = installedExeHash !== null && knownExeHashes.includes(installedExeHash)
+    // A missing executable is recoverable from an intact backup. Only a
+    // present executable whose hash belongs to a different build is stale.
+    result.canRestore = result.backup.valid && (installedExeHash === null || backupMatchesRuntime)
     result.state = manifest.state
     result.lastError = manifest.lastError ?? null
     result.warnings.push(...(Array.isArray(manifest.lastWarnings) ? manifest.lastWarnings : []))
+    if (installedExeHash !== null && !backupMatchesRuntime) {
+      result.warnings.push(makeWarning('backup-stale',
+        'The saved default-icon backup belongs to a different DSH build. Restore is disabled to avoid downgrading the program. Apply the icon again to archive the old backup and take a fresh baseline.'))
+    }
     if (manifest.state === 'applying' || manifest.state === 'restoring') {
       result.warnings.push(makeWarning('operation-interrupted',
         'A previous icon operation did not finish cleanly. Restore the default icons if the program or resources look wrong.'))
@@ -998,6 +1022,7 @@ export function createIconTheme(options = {}) {
         const pngNow = await readOptionalFile(resources.png)
         const installedStillActive = Boolean(installInfo
           && isRecord(installed.exe) && installed.exe.sizeBytes === installInfo.exeStat.size
+          && installedExeHash !== null && installed.exe.sha256 === installedExeHash
           && isRecord(installed.tray) && trayNow && trayNow.length === installed.tray.sizeBytes && sha256(trayNow) === installed.tray.sha256
           && isRecord(installed.png) && pngNow && pngNow.length === installed.png.sizeBytes && sha256(pngNow) === installed.png.sha256)
         if (installedStillActive) {
@@ -1154,6 +1179,17 @@ export function createIconTheme(options = {}) {
     if (!baseManifest) {
       throw new IconThemeError('backup-missing', 404,
         'No first-apply backup exists yet. Apply an icon once before restoring the defaults.')
+    }
+    let currentExeHash = null
+    try {
+      currentExeHash = await sha256File(config.dshExe)
+    } catch (error) {
+      if (!isEnoent(error)) throw error
+    }
+    const knownExeHashes = [baseManifest.original.exe.sha256, baseManifest.applied?.installed?.exe?.sha256].filter(isSha256)
+    if (currentExeHash !== null && !knownExeHashes.includes(currentExeHash)) {
+      throw new IconThemeError('backup-stale', 409,
+        'The saved default icons belong to a different DSH build. Restore is disabled to avoid downgrading the program. Apply the icon again to archive the old backup and take a fresh baseline.')
     }
     await inspectRestoreLayout()
     await verifyBackupIntegrity(baseManifest)

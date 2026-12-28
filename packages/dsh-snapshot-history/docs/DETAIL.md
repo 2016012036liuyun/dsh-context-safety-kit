@@ -1,6 +1,6 @@
 # Snapshot history: design and reference
 
-This document describes how `dsh-snapshot-history` 1.0.0 is put together and what its safety checks do and do not guarantee. It is a companion to [README.md](../README.md).
+This document describes how `dsh-snapshot-history` 1.2.0 is put together and what its safety checks do and do not guarantee. It is a companion to [README.md](../README.md).
 
 ## Components
 

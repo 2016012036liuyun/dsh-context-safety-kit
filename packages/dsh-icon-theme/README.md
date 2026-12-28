@@ -87,8 +87,9 @@ The Host chooses the target at plugin activation. Changing environment variables
 
 - **Restart is required** for a running window, taskbar button, tray icon, or dialog to see changed icons. The status page uses `restartRequired` when icon files changed after the Host process started, and the UI displays a restart banner.
 - A DSH update may overwrite the executable or resources. The plugin does not hook updates. Reapply the icon if needed. Shortcuts may still point to `current.ico` after an update, so they can keep showing the custom icon until reapplied or restored.
-- Status checks `current.ico` against its recorded hash and compares the installed executable's size and both resource checksums with the last applied record. If they no longer match (for example after an update), the page reports the default/custom state as not active and returns an `installed-files-changed` warning so you can apply again.
-- The backup is tied to the executable path, not to a DSH version. **If DSH updates after the first backup, restoring reinstates the backed-up executable from before the first apply, which may be an older version.** If you need the new version instead, reinstall/repair DSH and use its icon again; the plugin does not attempt to merge versions or upgrade the executable. Restore only when you are comfortable with that rollback behavior.
+- Status checks `current.ico` against its recorded hash and compares the installed executable's size and SHA-256 plus both resource checksums with the last applied record. If they no longer match (for example after an update), the page reports the default/custom state as not active and returns an `installed-files-changed` warning so you can apply again.
+- The backup is tied to the executable build, not just its path. When the live executable no longer matches either the saved original or the last patched executable hash, status warns `backup-stale` and disables Restore so an updated DSH cannot be silently downgraded. Apply on the updated build archives the old backup as `backup.superseded-*` and takes a fresh baseline.
+- If an update or repair fails and DSH has to be reinstalled, use the installer for the version you want; the plugin does not merge versions or upgrade a backed-up executable. `backup-stale` is the safety guard, not an automatic migration.
 - Public Desktop/Start-menu shortcuts and executables in protected folders may need administrator rights. Without them, the operation reports the failure; it does not silently elevate.
 - Only `.lnk` shortcuts in the four known folders are handled. Taskbar pins, jump lists, cached Explorer icons, installed package tiles, and shortcuts in other locations are not rewritten. An Explorer refresh or re-pin may be needed for some cached surfaces.
 - ICO support is for icon directories with PNG and standard uncompressed DIB entries. Malformed/ambiguous multi-frame icons, unusual compressed DIBs, or images System.Drawing cannot decode are refused with an error rather than approximated.
@@ -116,7 +117,7 @@ All routes are registered with `ctx.webServer.register`, use exact paths, `auth:
 | `/dsh-plugin/dsh-icon-theme/apply` | `POST` | Body `{ "fileName": "x.ico", "icoBase64": "..." }`. Returns updated status plus `warnings`. |
 | `/dsh-plugin/dsh-icon-theme/restore` | `POST` | Restores the first-apply backup. Returns updated status plus `warnings`. A missing backup gives a readable `backup-missing` error. |
 
-There is no `/restart` route. Errors are `{ ok: false, error: { code, message } }`; common codes include `invalid-ico`, `ico-too-large`, `icon-conversion-failed`, `icon-patch-failed`, `icon-verification-failed`, `backup-missing`, `backup-invalid`, `backup-target-mismatch`, and `backup-create-failed`.
+There is no `/restart` route. Errors are `{ ok: false, error: { code, message } }`; common codes include `invalid-ico`, `ico-too-large`, `icon-conversion-failed`, `icon-patch-failed`, `icon-verification-failed`, `backup-missing`, `backup-invalid`, `backup-target-mismatch`, `backup-stale`, and `backup-create-failed`.
 
 ## Development and tests
 
