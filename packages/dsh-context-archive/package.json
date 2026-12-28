@@ -1,0 +1,47 @@
+{
+  "name": "dsh-context-archive",
+  "version": "1.0.0",
+  "description": "Automatically maintains local event archives for live DeepSeek Harness sessions and freezes pre-compaction checkpoints.",
+  "license": "MIT",
+  "type": "module",
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "context",
+    "archive",
+    "compaction"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/2016012036liuyun/dsh-context-safety-kit",
+    "directory": "packages/dsh-context-archive"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "lib/archive-sync.js",
+    "cordis.patch.yml",
+    "locale/en.json",
+    "locale/zh.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE",
+    "test/archive.test.js"
+  ],
+  "engines": {
+    "node": ">=22.15.0",
+    "dsh": "^0.3.0-rc.5"
+  },
+  "scripts": {
+    "test": "node --test test/archive.test.js"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

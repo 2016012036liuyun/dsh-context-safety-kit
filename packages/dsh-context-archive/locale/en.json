@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Automatic context archive",
+    "description": "Automatically maintains local raw-event archives for live DSH sessions. It syncs after completed turns and around compaction, and freezes the raw events at the compaction/start boundary in a pre-compaction checkpoint. It never triggers compaction or edits session content. Archives may include tool calls, reasoning, and other sensitive text."
+  }
+}

@@ -1,0 +1,4 @@
+- insert:
+    - id: 'dsh-snapshot-history:plugin'
+      name: 'dsh-snapshot-history'
+      config: {}

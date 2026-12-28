@@ -1,0 +1,56 @@
+{
+  "name": "dsh-snapshot-history",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "Browse local DSH data snapshots in the sidebar, inspect the conversations inside them, create a named snapshot, and restore one after typing ROLLBACK. Windows only; snapshots stay in a local directory of your choice.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/2016012036liuyun/dsh-context-safety-kit",
+    "directory": "packages/dsh-snapshot-history"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib/snapshot-history.js",
+    "bin/snapshot.ps1",
+    "launch-restore.ps1",
+    "cordis.patch.yml",
+    "locale/en.json",
+    "locale/zh.json",
+    "icon.svg",
+    "README.md",
+    "README.zh-CN.md",
+    "docs/DETAIL.md",
+    "test",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node test/smoke.mjs && node test/launcher-smoke.mjs && node test/script-smoke.mjs",
+    "test:client-render": "node test/client-render.mjs"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.5"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  }
+}

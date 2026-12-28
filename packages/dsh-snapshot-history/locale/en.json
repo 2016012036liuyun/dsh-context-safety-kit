@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Snapshot history",
+    "description": "Adds a permanent Snapshot history entry to the left sidebar. The timeline lists snapshots in the configured local folder (default %USERPROFILE%\\.dsh-snapshots, override with DSH_SNAPSHOT_ROOT) with name, creation time, size, automatic rollback backups, and expandable session titles with last activity. Create snapshot saves the DSH home without closing DSH. Rollback requires typing ROLLBACK, then closes DSH, saves a pre-restore backup, restores the selected snapshot, and reopens DSH. Windows only. Snapshots can contain credentials; keep them private."
+  }
+}

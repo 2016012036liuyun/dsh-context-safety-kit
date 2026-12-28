@@ -1,0 +1,4 @@
+- insert:
+    - id: dsh-context-archive
+      name: dsh-context-archive
+      config: {}

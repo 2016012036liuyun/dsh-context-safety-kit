@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "快照历史",
+    "description": "在左侧栏常驻“快照历史”入口。时间线展示已配置的本地快照目录（默认 %USERPROFILE%\\.dsh-snapshots，可用 DSH_SNAPSHOT_ROOT 覆盖）中的快照，包括名称、创建时间、大小、自动回滚备份，并可展开查看快照内的会话标题与最后活动时间。“创建快照”会备份当前 DSH 数据目录，无需关闭 DSH。回滚需输入 ROLLBACK，随后关闭 DSH、自动保存 pre-restore 备份、恢复所选快照并重新打开 DSH。仅支持 Windows。快照可能包含凭据，请勿公开分享。"
+  }
+}
