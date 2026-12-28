@@ -195,7 +195,7 @@ test('real rcedit apply, repeated apply, shortcut backup merge, restore, and sim
     for (const name of ['direct', 'arguments']) {
       const spec = fixture.links[name]
       const now = currentLinks.get(key(spec.path))
-      assert.equal(now.iconLocation, `"${fixture.currentIco}",0`)
+      assert.equal(now.iconLocation, `${fixture.currentIco},0`)
       assert.equal(now.targetPath, spec.targetPath)
       assert.equal(now.arguments, spec.arguments)
     }
@@ -237,7 +237,7 @@ test('real rcedit apply, repeated apply, shortcut backup merge, restore, and sim
     assert.equal((await fs.readdir(fixture.installDir)).filter(name => name.includes('.icon-old-apply-')).length, 2)
     currentLinks = byPath(await readShortcuts(fixture.shortcutRoots))
     for (const spec of [fixture.links.direct, fixture.links.arguments, added]) {
-      assert.equal(currentLinks.get(key(spec.path)).iconLocation, `"${fixture.currentIco}",0`)
+      assert.equal(currentLinks.get(key(spec.path)).iconLocation, `${fixture.currentIco},0`)
     }
     for (const name of ['unrelated', 'otherLauncher']) {
       const spec = fixture.links[name]

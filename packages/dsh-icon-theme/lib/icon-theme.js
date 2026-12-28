@@ -155,7 +155,12 @@ function runProcess(file, args, options = {}) {
     let stderr = ''
     let settled = false
     let timedOut = false
-    const append = (current, chunk) => current.length < 65536 ? (current + chunk).slice(0, 65536) : current
+    // Shortcut discovery returns every matching .lnk and its icon location.
+    // A normal Windows profile can exceed the old 64 KiB cap, which cut the
+    // JSON mid-object and made a valid scan look unreadable. Keep a generous
+    // bounded capture instead.
+    const maxCapture = 8 * 1024 * 1024
+    const append = (current, chunk) => current.length < maxCapture ? (current + chunk).slice(0, maxCapture) : current
     child.stdout.setEncoding('utf8')
     child.stderr.setEncoding('utf8')
     child.stdout.on('data', chunk => { stdout = append(stdout, chunk) })
@@ -1101,7 +1106,7 @@ export function createIconTheme(options = {}) {
       try {
         const result = await setShortcutIcons(discovery.matching.map(link => ({
           path: link.path,
-          iconLocation: `"${currentIcoPath}",0`,
+          iconLocation: `${currentIcoPath},0`,
         })))
         for (const failure of result.failed) {
           warnings.push(makeWarning('shortcut-update-failed',
