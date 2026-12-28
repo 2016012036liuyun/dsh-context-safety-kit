@@ -13,6 +13,18 @@ English | [简体中文](README.zh-CN.md)
 - **Create snapshot:** name an optional single-line note (up to 80 characters; Chinese is supported) and create a snapshot without closing DSH. An empty note uses **Manual snapshot** in the English UI and **手动快照** in the Chinese UI. The snapshot is written to the configured snapshot folder.
 - **Rollback:** choose a restorable snapshot, type `ROLLBACK`, and confirm. The UI itself never runs a restore from a click alone.
 
+## Standalone manager and the desktop shortcut
+
+The package also includes `bin/snapshot-manager.ps1` (**大肥鱼快照管理器**), a standalone Windows Forms window that reads the snapshot folder directly and does not call the DSH Host or require the DSH page to open. It can list snapshots with their conversations, create a snapshot, delete one, and restore after confirmation. This is the recovery path when DSH is stuck, broken, or its sidebar is unavailable.
+
+The author's desktop shortcut is named **回滚大肥鱼快照**. Double-clicking it opens that standalone manager directly — it does not start DSH first and does not open a console menu. The shortcut itself never rolls back anything; you still choose a snapshot and confirm inside the window. To create the same shortcut on another machine:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\bin\create-desktop-shortcut.ps1
+```
+
+Use `-Name "DSH Snapshot Manager"` for another shortcut name. The manager uses `%USERPROFILE%\.dsh-snapshots` by default and honors `DSH_SNAPSHOT_ROOT`, `DSH_HOME` and `DSH_EXE`. When DSH is already running it discovers its executable path automatically; if DSH is completely stopped and should be reopened after restore, set `DSH_EXE` to the absolute path of the DSH executable.
+
 ## Requirements
 
 - Windows with Windows PowerShell 5.1 (`powershell.exe`), Windows Management Instrumentation (`Get-CimInstance`), and the built-in `robocopy.exe`.
@@ -103,7 +115,9 @@ Reopening starts the saved executable without reconstructing its original comman
 | `index.js` | Host entry; registers the owner-only routes as one disposable effect. |
 | `client.js` | Web client; sidebar entry, timeline page, dialogs and English/Chinese strings. |
 | `lib/snapshot-history.js` | Host data access, validation, snapshot creation and launcher invocation. |
-| `bin/snapshot.ps1` | Packaged Windows snapshot manager (`new`, `list`, `show`, `restore`, `help`). |
+| `bin/snapshot.ps1` | Packaged Windows snapshot helper (`new`, `list`, `show`, `restore`, `help`). |
+| `bin/snapshot-manager.ps1` | Standalone Windows Forms snapshot manager that works without the DSH page. |
+| `bin/create-desktop-shortcut.ps1` | Creates the desktop shortcut that opens the standalone manager (`-Name` customizes its title). |
 | `launch-restore.ps1` | Detached bridge used after a confirmed UI rollback. |
 | `cordis.patch.yml` | DSH bundle patch that inserts this package. |
 | `locale/en.json`, `locale/zh.json` | Plugin metadata shown by DSH. |

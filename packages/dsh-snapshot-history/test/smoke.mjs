@@ -65,7 +65,7 @@ async function makeFakeRoot(options = {}) {
 
 assert.equal(pkg.name, 'dsh-snapshot-history')
 assert.equal(PACKAGE_NAME, 'dsh-snapshot-history')
-assert.equal(pkg.version, '1.0.0')
+assert.equal(pkg.version, '1.1.0')
 assert.equal(pkg.private, false)
 assert.equal(pkg.license, 'MIT')
 assert.equal(pkg.type, 'module')

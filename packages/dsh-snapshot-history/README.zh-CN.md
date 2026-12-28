@@ -13,6 +13,22 @@
 - **创建快照：** 可填写一条不超过 80 个字符的单行备注（支持中文），创建期间不关闭 DSH。英文界面留空时使用 `Manual snapshot`，中文界面留空时使用“手动快照”。快照写入已配置的快照目录。
 - **回滚：** 选择可回滚的快照，输入 `ROLLBACK` 并确认。只点击不会启动回滚。
 
+## 主要解决的问题与独立快捷方式
+
+这个插件首先解决**会话或数据丢失**：误删、改错配置、装坏插件之前先保存整库快照，之后可以整体恢复。它也解决 **DSH 意外卡死、页面打不开时无处可回滚**的问题：如果 DSH 的侧边栏页面本身进不去，仍然可以从独立窗口直接操作快照文件。
+
+包内附带的独立窗口 `bin/snapshot-manager.ps1`（《大肥鱼快照管理器》）不调用 DSH 的 Host API，也不需要 DSH 页面先能打开。它可以直接查看历史快照及其中保存的会话、创建快照、删除快照、确认回滚；DSH 正在运行或卡死时，可在确认后先关闭它，恢复数据，再重新打开。
+
+作者自用、也已经发给用户的桌面快捷方式叫 **《回滚大肥鱼快照》**。这个快捷方式解决的是“DSH 已经打不开，但我还要能从桌面把会话救回来”：双击它会直接打开独立窗口，不先启动 DSH，也不显示黑框命令行菜单。它只打开管理器，**不会自动回滚**；真正回滚还要在窗口里选快照并确认。
+
+如果换了机器或想重新创建同名快捷方式，运行：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\bin\create-desktop-shortcut.ps1
+```
+
+默认名称就是“回滚大肥鱼快照”，可用 `-Name` 改成别的名字。独立窗口默认使用 `%USERPROFILE%\.dsh-snapshots`，可用 `DSH_SNAPSHOT_ROOT` 指定已存在的快照库。如果 DSH 没有在运行、但希望恢复后自动重新打开它，需要设置 `DSH_EXE` 为 DSH 主程序的绝对路径；DSH 正在运行时窗口会自动从进程读取这个路径。
+
 ## 运行要求
 
 - Windows，带 Windows PowerShell 5.1（`powershell.exe`）、Windows Management Instrumentation（`Get-CimInstance`）和系统自带的 `robocopy.exe`。
@@ -104,6 +120,8 @@ Host 以隐藏子进程运行包内的 `snapshot.ps1 new` 并等待完成。同�
 | `client.js` | Web 客户端：侧栏入口、时间线页面、对话框以及中英文文案。 |
 | `lib/snapshot-history.js` | Host 数据读取、校验、创建快照以及调用启动器。 |
 | `bin/snapshot.ps1` | 包内 Windows 快照管理器（`new`、`list`、`show`、`restore`、`help`）。 |
+| `bin/snapshot-manager.ps1` | 独立 Windows 图形窗口“大肥鱼快照管理器”：不依赖 DSH 页面，可查看、创建、删除、回滚快照。 |
+| `bin/create-desktop-shortcut.ps1` | 创建启动独立窗口的桌面快捷方式；默认名“回滚大肥鱼快照”，可用 `-Name` 自定义。 |
 | `launch-restore.ps1` | 界面回滚确认后使用的分离式桥接脚本。 |
 | `cordis.patch.yml` | 插入本包的 DSH bundle 补丁。 |
 | `locale/en.json`、`locale/zh.json` | DSH 插件管理器显示的元数据。 |
