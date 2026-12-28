@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Icon theme",
+    "description": "Available in the left sidebar on Windows desktop. Upload a .ico and apply it to the DSH executable, resources\\tray.ico, resources\\icon.png, and desktop/Start-menu shortcuts that launch this DSH. Restore default icons from the backup saved before the first apply. Modifying the executable invalidates its digital signature. Fully quit and reopen DSH to see the new icons in the window, taskbar, tray, and dialogs. Chat data is not touched. Windows x64 only."
+  }
+}

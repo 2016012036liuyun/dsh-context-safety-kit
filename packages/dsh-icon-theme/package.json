@@ -1,0 +1,59 @@
+{
+  "name": "dsh-icon-theme",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "Windows-only DSH icon theme: upload an .ico in settings, apply it to the DSH executable, tray/dialog icon, icon.png, and DSH shortcuts, or restore the first-apply backup. Restart DSH to see the new icons.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/2016012036liuyun/dsh-context-safety-kit",
+    "directory": "packages/dsh-icon-theme"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib/icon-theme.js",
+    "lib/ico.js",
+    "lib/pe.js",
+    "lib/shortcut-match.js",
+    "bin/rcedit-x64.exe",
+    "bin/rcedit-LICENSE.txt",
+    "bin/icon-tools.ps1",
+    "cordis.patch.yml",
+    "locale/en.json",
+    "locale/zh.json",
+    "icon.svg",
+    "README.md",
+    "LICENSE",
+    "test"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:render": "node test/client-render.mjs",
+    "check": "node --check index.js && node --check client.js && node --check lib/icon-theme.js && node --check lib/ico.js && node --check lib/pe.js && node --check lib/shortcut-match.js"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.5"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  }
+}
